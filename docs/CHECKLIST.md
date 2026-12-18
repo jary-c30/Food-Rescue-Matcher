@@ -2,7 +2,7 @@
 
 What is done, in plain language, and what is left. Update this as work lands.
 
-Last updated: 2026-10-11
+Last updated: 2026-12-17
 
 ## Step 1: Scaffolding
 - [x] **Git repo and virtual environment.** Version history from day one; `venv/` keeps this project's packages separate from the rest of the machine.
@@ -37,8 +37,8 @@ Last updated: 2026-10-11
 - [x] **Test database created** (`food_rescue_test`), separate from dev data.
 - [x] **`TEST_DATABASE_URL` setting**, optional so the app starts without it.
 - [x] **`tests/conftest.py` engine fixture.** Safety guards refuse to run unless the target database name ends in `_test` and differs from the dev database. Creates the database if missing and rebuilds the tables once per run.
-- [ ] **`db_session` fixture.** Each test runs in a transaction that is rolled back afterward, so tests cannot affect each other.
-- [ ] **Isolation test** proving the rollback works.
+- [x] **`db_session` fixture.** Each test runs in a transaction that is rolled back afterward, so tests cannot affect each other.
+- [x] **Isolation test** proving the rollback works.
 - [ ] **CRUD endpoints** (create, get one, list) for donors, recipients, drivers, donations; status filter and status update on donations.
 - [ ] **API tests** for success and failure cases.
 - [ ] **Postgres service in CI**, so database tests run on GitHub, not only locally.

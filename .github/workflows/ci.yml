@@ -13,6 +13,21 @@ jobs:
       DATABASE_URL: postgresql+psycopg2://user:password@localhost:5432/test
       SECRET_KEY: ci-test-key
       ENVIRONMENT: test
+      TEST_DATABASE_URL: postgresql+psycopg2://food_rescue:food_rescue@localhost:5432/food_rescue_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: food_rescue
+          POSTGRES_PASSWORD: food_rescue
+        ports:
+          - 5432:5432
+        # Without this, pytest could start before Postgres is ready to accept connections.
+        options: >-
+          --health-cmd "pg_isready -U food_rescue"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
