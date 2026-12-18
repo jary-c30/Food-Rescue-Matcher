@@ -41,7 +41,7 @@ Last updated: 2026-12-17
 - [x] **Isolation test** proving the rollback works.
 - [ ] **CRUD endpoints** (create, get one, list) for donors, recipients, drivers, donations; status filter and status update on donations.
 - [ ] **API tests** for success and failure cases.
-- [ ] **Postgres service in CI**, so database tests run on GitHub, not only locally.
+- [x] **Postgres service in CI**, so database tests run on GitHub, not only locally.
 
 ## Later steps
 - [ ] **Matching service.** Score donation and recipient pairs (distance, accepted food, capacity, expiry); compare greedy and optimal assignment; unit tests with numbers.
