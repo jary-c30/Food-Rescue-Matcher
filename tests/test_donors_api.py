@@ -37,3 +37,26 @@ def test_create_donor_without_a_name_returns_422(client: TestClient) -> None:
     body = {k: v for k, v in VALID_DONOR.items() if k != "name"}
 
     assert client.post("/donors", json=body).status_code == 422
+
+
+def test_get_donor_returns_200_and_the_donor(client: TestClient, db_session: Session) -> None:
+    donor = Donor(**VALID_DONOR)
+    db_session.add(donor)
+    db_session.commit()
+
+    response = client.get(f"/donors/{donor.id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == donor.id
+    assert response.json()["name"] == "Sunrise Bakery"
+
+
+def test_get_donor_that_does_not_exist_returns_404(client: TestClient) -> None:
+    response = client.get("/donors/999999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Donor not found"}
+
+
+def test_get_donor_with_non_numeric_id_returns_422(client: TestClient) -> None:
+    assert client.get("/donors/abc").status_code == 422
