@@ -82,3 +82,13 @@ def test_read_schemas_accept_objects_with_attributes() -> None:
 
     assert DonorRead.model_validate(donor_row).id == 1
     assert DonationRead.model_validate(donation_row).status is DonationStatus.AVAILABLE
+
+
+def test_read_schema_does_not_reapply_input_time_rules() -> None:
+    # A stored row whose pickup ends before it starts must still be returnable.
+    bad_times = donation_data(pickup_end=NOW - HOUR)
+    row = SimpleNamespace(**bad_times, id=7, status=DonationStatus.EXPIRED, created_at=NOW)
+
+    assert DonationRead.model_validate(row).id == 7
+    with pytest.raises(ValidationError):
+        DonationCreate(**bad_times)

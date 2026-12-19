@@ -6,7 +6,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from app.core.enums import DonationStatus
 
 
-class DonationCreate(BaseModel):
+class DonationBase(BaseModel):
     donor_id: int
     description: str = Field(min_length=1, max_length=500)
     quantity_lbs: float = Field(gt=0)
@@ -15,6 +15,10 @@ class DonationCreate(BaseModel):
     pickup_end: AwareDatetime
     expires_at: AwareDatetime
 
+
+class DonationCreate(DonationBase):
+    # Input-only rule. If it lived on DonationRead too, one stored row that breaks it
+    # would make the whole response fail with a 500.
     @model_validator(mode="after")
     def check_time_order(self) -> Self:
         if self.pickup_end <= self.pickup_start:
@@ -24,7 +28,7 @@ class DonationCreate(BaseModel):
         return self
 
 
-class DonationRead(DonationCreate):
+class DonationRead(DonationBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int

@@ -34,13 +34,15 @@ def main() -> None:
         db.flush()  # assigns ids so donations can reference donors
 
         def donation(donor: Donor, what: str, lbs: float, expires_in: int, status: DonationStatus) -> Donation:
+            # Pickup window is the hour before expiry; a negative expires_in puts it in the past.
+            end = now + expires_in * hour
             return Donation(
                 donor_id=donor.id,
                 description=what,
                 quantity_lbs=lbs,
-                pickup_start=now,
-                pickup_end=now + expires_in * hour,
-                expires_at=now + expires_in * hour,
+                pickup_start=end - hour,
+                pickup_end=end,
+                expires_at=end,
                 status=status,
             )
 
