@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 
-from app.api import donors
+from app.api import donors, recipients
 
 app = FastAPI(title="Food Rescue Matcher")
 app.include_router(donors.router)
+app.include_router(recipients.router)
 
 
 @app.get("/health")
