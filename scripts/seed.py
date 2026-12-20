@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from app.core.database import SessionLocal
+from app.core.enums import FoodCategory
 from app.models import Donation, DonationStatus, Donor, Driver, Recipient
 
 
@@ -25,20 +26,29 @@ def main() -> None:
                 bakery,
                 grocer,
                 cafe,
-                Recipient(name="Hope Shelter", address="200 Elm St", latitude=40.7000, longitude=-74.0100, capacity_lbs=300),
-                Recipient(name="Community Food Bank", address="9 River Rd", latitude=40.7500, longitude=-73.9800, capacity_lbs=1000),
+                Recipient(
+                    name="Hope Shelter", address="200 Elm St", latitude=40.7000, longitude=-74.0100,
+                    capacity_lbs=300, accepted_categories=["bread", "prepared", "packaged"],
+                ),
+                Recipient(
+                    name="Community Food Bank", address="9 River Rd", latitude=40.7500, longitude=-73.9800,
+                    capacity_lbs=1000, accepted_categories=[c.value for c in FoodCategory],
+                ),
                 Driver(name="Alex Rivera", phone="555-0101", email="alex@example.com"),
                 Driver(name="Sam Patel", phone="555-0102", email="sam@example.com", is_available=False),
             ]
         )
         db.flush()  # assigns ids so donations can reference donors
 
-        def donation(donor: Donor, what: str, lbs: float, expires_in: int, status: DonationStatus) -> Donation:
+        def donation(
+            donor: Donor, what: str, category: FoodCategory, lbs: float, expires_in: int, status: DonationStatus
+        ) -> Donation:
             # Pickup window is the hour before expiry; a negative expires_in puts it in the past.
             end = now + expires_in * hour
             return Donation(
                 donor_id=donor.id,
                 description=what,
+                food_category=category,
                 quantity_lbs=lbs,
                 pickup_start=end - hour,
                 pickup_end=end,
@@ -48,11 +58,11 @@ def main() -> None:
 
         db.add_all(
             [
-                donation(bakery, "Day-old bread", 40, 2, DonationStatus.AVAILABLE),
-                donation(bakery, "Pastries", 15, 5, DonationStatus.AVAILABLE),
-                donation(grocer, "Produce crates", 120, 24, DonationStatus.AVAILABLE),
-                donation(grocer, "Dairy", 60, 1, DonationStatus.MATCHED),
-                donation(cafe, "Sandwiches", 25, -3, DonationStatus.EXPIRED),
+                donation(bakery, "Day-old bread", FoodCategory.BREAD, 40, 2, DonationStatus.AVAILABLE),
+                donation(bakery, "Pastries", FoodCategory.BREAD, 15, 5, DonationStatus.AVAILABLE),
+                donation(grocer, "Produce crates", FoodCategory.PRODUCE, 120, 24, DonationStatus.AVAILABLE),
+                donation(grocer, "Dairy", FoodCategory.DAIRY, 60, 1, DonationStatus.MATCHED),
+                donation(cafe, "Sandwiches", FoodCategory.PREPARED, 25, -3, DonationStatus.EXPIRED),
             ]
         )
         db.commit()

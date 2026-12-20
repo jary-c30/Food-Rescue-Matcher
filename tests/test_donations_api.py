@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import DonationStatus
+from app.core.enums import DonationStatus, FoodCategory
 from app.models import Donation, Donor
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
@@ -22,6 +22,7 @@ def donation_body(donor_id: int, **overrides: object) -> dict[str, object]:
     return {
         "donor_id": donor_id,
         "description": "Day-old bread",
+        "food_category": "bread",
         "quantity_lbs": 40,
         "pickup_start": NOW.isoformat(),
         "pickup_end": (NOW + 2 * HOUR).isoformat(),
@@ -35,6 +36,7 @@ def add_donation(
     donation = Donation(
         donor_id=donor.id,
         description="Day-old bread",
+        food_category=FoodCategory.BREAD,
         quantity_lbs=40,
         pickup_start=NOW,
         pickup_end=NOW + 2 * HOUR,
@@ -196,3 +198,29 @@ def test_status_change_with_unknown_status_returns_422(client: TestClient, db_se
     donation = add_donation(db_session, add_donor(db_session))
 
     assert client.patch(f"/donations/{donation.id}/status", json={"status": "bogus"}).status_code == 422
+
+
+# --- food category ---
+
+
+def test_create_donation_stores_and_returns_food_category(client: TestClient, db_session: Session) -> None:
+    donor = add_donor(db_session)
+
+    response = client.post("/donations", json=donation_body(donor.id, food_category="dairy"))
+
+    assert response.status_code == 201
+    assert response.json()["food_category"] == "dairy"
+    assert db_session.get(Donation, response.json()["id"]).food_category is FoodCategory.DAIRY  # type: ignore[union-attr]
+
+
+def test_create_donation_with_unknown_category_returns_422(client: TestClient, db_session: Session) -> None:
+    donor = add_donor(db_session)
+
+    assert client.post("/donations", json=donation_body(donor.id, food_category="candy")).status_code == 422
+
+
+def test_create_donation_without_category_returns_422(client: TestClient, db_session: Session) -> None:
+    donor = add_donor(db_session)
+    body = {k: v for k, v in donation_body(donor.id).items() if k != "food_category"}
+
+    assert client.post("/donations", json=body).status_code == 422

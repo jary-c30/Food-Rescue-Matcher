@@ -26,6 +26,7 @@ def donation_data(**overrides: object) -> dict[str, object]:
     return {
         "donor_id": 1,
         "description": "Day-old bread",
+        "food_category": "bread",
         "quantity_lbs": 40,
         "pickup_start": NOW,
         "pickup_end": NOW + 2 * HOUR,
@@ -48,7 +49,7 @@ def test_donor_rejects_bad_values(field: str, value: object) -> None:
 @pytest.mark.parametrize("capacity", [0, -5])
 def test_recipient_capacity_must_be_positive(capacity: float) -> None:
     with pytest.raises(ValidationError):
-        RecipientCreate(**donor_data(capacity_lbs=capacity))
+        RecipientCreate(**donor_data(capacity_lbs=capacity, accepted_categories=["bread"]))
 
 
 def test_driver_rejects_invalid_email() -> None:
@@ -92,3 +93,24 @@ def test_read_schema_does_not_reapply_input_time_rules() -> None:
     assert DonationRead.model_validate(row).id == 7
     with pytest.raises(ValidationError):
         DonationCreate(**bad_times)
+
+
+def test_recipient_must_accept_at_least_one_category() -> None:
+    with pytest.raises(ValidationError):
+        RecipientCreate(**donor_data(accepted_categories=[]))
+
+
+def test_recipient_rejects_unknown_category() -> None:
+    with pytest.raises(ValidationError):
+        RecipientCreate(**donor_data(accepted_categories=["bread", "candy"]))
+
+
+def test_recipient_drops_duplicate_categories_keeping_order() -> None:
+    recipient = RecipientCreate(**donor_data(accepted_categories=["dairy", "bread", "dairy"]))
+
+    assert [c.value for c in recipient.accepted_categories] == ["dairy", "bread"]
+
+
+def test_donation_requires_a_known_food_category() -> None:
+    with pytest.raises(ValidationError):
+        DonationCreate(**donation_data(food_category="candy"))

@@ -3,12 +3,13 @@ from typing import Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.core.enums import DonationStatus
+from app.core.enums import DonationStatus, FoodCategory
 
 
 class DonationBase(BaseModel):
     donor_id: int
     description: str = Field(min_length=1, max_length=500)
+    food_category: FoodCategory
     quantity_lbs: float = Field(gt=0)
     # AwareDatetime rejects times with no timezone, which would be ambiguous across regions.
     pickup_start: AwareDatetime

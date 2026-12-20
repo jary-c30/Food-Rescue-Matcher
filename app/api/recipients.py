@@ -13,7 +13,9 @@ router = APIRouter(prefix="/recipients", tags=["recipients"])
 
 @router.post("", response_model=RecipientRead, status_code=status.HTTP_201_CREATED)
 def create_recipient(payload: RecipientCreate, db: Annotated[Session, Depends(get_db)]) -> Recipient:
-    recipient = Recipient(**payload.model_dump())
+    data = payload.model_dump()
+    data["accepted_categories"] = [category.value for category in payload.accepted_categories]
+    recipient = Recipient(**data)
     db.add(recipient)
     db.commit()
     return recipient
