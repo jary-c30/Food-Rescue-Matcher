@@ -2,7 +2,7 @@
 
 What is done, in plain language, and what is left. Update this as work lands.
 
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 ## Step 1: Scaffolding
 - [x] **Git repo and virtual environment.** Version history from day one; `venv/` keeps this project's packages separate from the rest of the machine.
@@ -30,7 +30,7 @@ Last updated: 2026-12-17
 - [x] **Initial migration**, tested upgrade, downgrade, upgrade. Alembic autogenerate duplicated a constraint, which I removed by hand.
 - [x] **Seed script and practice SQL** (`scripts/seed.py`, `scripts/queries.sql`): sample data plus six queries covering joins, grouping, and a haversine distance calculation.
 
-## Step 5: API layer and test database (in progress)
+## Step 5: API layer and test database (in progress: driver endpoints left)
 - [x] **Pydantic schemas** for all four resources. Separate Create and Read shapes, with validation: coordinate ranges, positive quantities, valid emails, timezone-aware times, pickup window in a sensible order.
 - [x] **Schema tests** (13 tests, no database needed).
 - [x] **`DonationStatus` moved to `app/core/enums.py`** so schemas do not depend on the database layer.
@@ -39,16 +39,25 @@ Last updated: 2026-12-17
 - [x] **`tests/conftest.py` engine fixture.** Safety guards refuse to run unless the target database name ends in `_test` and differs from the dev database. Creates the database if missing and rebuilds the tables once per run.
 - [x] **`db_session` fixture.** Each test runs in a transaction that is rolled back afterward, so tests cannot affect each other.
 - [x] **Isolation test** proving the rollback works.
-- [ ] **CRUD endpoints** (create, get one, list) for donors, recipients, drivers, donations; status filter and status update on donations.
-- [ ] **API tests** for success and failure cases.
 - [x] **Postgres service in CI**, so database tests run on GitHub, not only locally.
+- [x] **`client` test fixture.** Swaps the app's database dependency for the rolled-back test session, so API tests never touch dev data.
+- [x] **Donor endpoints:** `POST /donors` (201), `GET /donors/{id}` (404 if missing), `GET /donors` with `limit`/`offset` paging, ordered by id so pages are stable.
+- [x] **Recipient endpoints:** same three, including optional `capacity_lbs`.
+- [x] **Donation endpoints:** create (404 if the donor does not exist), get one, list with a `?status=` filter and paging.
+- [x] **Donation status rules** in `app/services/donation_status.py`: available -> matched or expired; matched -> picked_up or available; picked_up -> delivered; delivered and expired are final. Unit tested with no database.
+- [x] **`PATCH /donations/{id}/status`** applies those rules and returns 409 Conflict for an invalid move.
+- [x] **Bug found by a live check and fixed.** `DonationRead` inherited the input-only "pickup must end after it starts" rule, so one stored row that broke it made the whole list fail with a 500. The rule now lives only on `DonationCreate`, with a regression test; the seed script's bad data was fixed too.
+- [x] **API tests:** success and failure cases for every endpoint (70 tests in total, all passing locally and in CI).
+- [ ] **Driver endpoints** (create, get one, list). Not needed until routing, so deferred.
 
 ## Later steps
+- [ ] **Recipient accepted food types and donation food category** (model change plus the first new Alembic migration). Matching cannot consider food type without them.
 - [ ] **Matching service.** Score donation and recipient pairs (distance, accepted food, capacity, expiry); compare greedy and optimal assignment; unit tests with numbers.
 - [ ] **Match and route tables.**
 - [ ] **Route grouping** for drivers, with capacity and time-window constraints.
 - [ ] **Concurrency safety.** Two matchers must not claim the same donation (row locking), with a test.
 - [ ] **Simulation script** producing real metrics for the README.
 - [ ] **Map view** (optional) for a README screenshot.
+- [ ] **Known limits to address:** the status change is check-then-write, so two simultaneous requests could race (row locking will fix this); `matched` does not yet record which recipient; offset paging gets slow on very large tables.
 - [ ] **Polish.** Pin all dependency versions, flesh out the README, add a short design doc.
 - [ ] **Authentication and deployment** (optional; first things to cut if short on time).
